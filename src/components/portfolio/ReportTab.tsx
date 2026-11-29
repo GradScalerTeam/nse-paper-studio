@@ -63,7 +63,7 @@ export function ReportTab({ positions, record, run, modelPicker, onGenerate, onC
 
   if (!record) {
     return (
-      <div className="report scroll-fade">
+      <div className="report scroll-fade-bottom">
         <section className="report-empty">
           <Orb size={54} active={running} />
           <div>
@@ -85,7 +85,7 @@ export function ReportTab({ positions, record, run, modelPicker, onGenerate, onC
   const ltpOf = new Map(positions.map((p) => [p.holding.symbol, p.ltp]));
 
   return (
-    <div className={`report scroll-fade ${running ? "is-running" : ""}`}>
+    <div className={`report scroll-fade-bottom ${running ? "is-running" : ""}`}>
       <section className="report-hero">
         <ScoreRing score={r.healthScore} label={HEALTH_LABEL[r.healthLabel]} />
         <div className="report-hero-text">

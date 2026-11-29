@@ -19,6 +19,14 @@ export function useTheme() {
     } catch {
       /* storage unavailable — theme still applies for this session */
     }
+    // Desktop app: make the native title bar follow the app theme.
+    if ("__TAURI_INTERNALS__" in window) {
+      import("@tauri-apps/api/window")
+        .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(theme))
+        .catch(() => {
+          /* not critical */
+        });
+    }
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

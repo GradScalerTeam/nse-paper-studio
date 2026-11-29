@@ -2,13 +2,30 @@
 
 An educational NSE research and paper-trading app. Chat with an AI mentor, track a simulated portfolio with live NSE prices, and get AI analysis of stocks and your whole portfolio.
 
-For learning only. It does not place real trades and is not financial advice.
+Powered by the [Google Antigravity CLI](https://antigravity.google) (`agy`) and NSE's official MCP data servers. Zubi Dubi does not ship its own AI model or API key: it runs on your own Antigravity account and quota.
+
+For learning only. It does not place real trades and is not investment advice. See [Disclaimer](#disclaimer).
+
+## How it works
+
+```
+Zubi Dubi app (React, or Tauri desktop)
+        |
+        v
+Local bridge (Node, 127.0.0.1:8787)
+        |-- AI chat, stock analysis, portfolio report --> Antigravity CLI (agy) --> NSE MCP tools + web search
+        |-- live prices, charts, portfolio health ------> NSE MCP servers directly (no AI quota)
+```
+
+- **Antigravity CLI** runs the AI agent. You choose the model (Gemini, Claude or GPT-OSS, whatever your account offers) and the effort level inside the app.
+- **NSE MCP servers** (`nse-bhavcopy`, `nse-cm-market`) provide market data: quotes, price history, market breadth, corporate actions and more.
+- **Web search** (built into Antigravity) brings in recent news, policy and geopolitical context for analyses.
 
 ## Requirements
 
 - Node.js 20 or newer
 - pnpm (`npm install -g pnpm`)
-- Antigravity CLI (`agy`), installed and signed in
+- [Google Antigravity CLI](https://antigravity.google) (`agy`), installed and signed in with your own account. Usage counts against your Antigravity quota (you can check it in the app's Usage panel).
 - Rust and the Tauri prerequisites, only if you want the desktop app: https://tauri.app/start/prerequisites/
 
 ## Setup
@@ -16,8 +33,8 @@ For learning only. It does not place real trades and is not financial advice.
 1. Clone and install:
 
    ```
-   git clone https://github.com/dhairyaaa15/zubi-dubi.git
-   cd zubi-dubi
+   git clone https://github.com/GradScalerTeam/nse-paper-studio.git
+   cd nse-paper-studio
    pnpm install
    ```
 
@@ -48,5 +65,30 @@ pnpm tauri build    # build an installer
 ## Notes
 
 - Your chats, portfolio and analyses are stored locally in the app, not on any server.
-- Live prices, charts and portfolio health use the NSE data sources directly and do not use AI quota. Chat, Analyse and Portfolio report do.
+- Live prices, charts and portfolio health use the NSE data sources directly and do not use AI quota. Chat, Analyse and Portfolio report use your Antigravity quota.
 - Set `BRIDGE_PORT` or `AGY_BIN` environment variables if you need a different bridge port or `agy` path.
+
+## Security
+
+The local bridge can start an AI agent on your machine, so it only accepts requests from this app:
+
+- It listens on `127.0.0.1` only.
+- Every request needs a secret token that the bridge creates each time it starts (`server/.runtime/bridge-token`). The dev server attaches it automatically; the browser never sees it.
+- Requests from other websites, other hosts and non-JSON form posts are rejected.
+- Agent runs are limited to data tools, web search and reading pages. Shell commands, file writes and browser actions are denied.
+
+Found a security issue? Please report it privately to the maintainers instead of opening a public issue.
+
+## Disclaimer
+
+Zubi Dubi is an educational tool for learning about markets and practising with simulated (paper) trades.
+
+- It is not investment advice, a recommendation, or an offer to buy or sell any security.
+- The project and its contributors are not registered with SEBI as investment advisers or research analysts.
+- AI-generated analysis can be wrong, incomplete or out of date. Always verify information independently.
+- Market data comes from public NSE sources and may be delayed or inaccurate. This project is not affiliated with or endorsed by the National Stock Exchange of India.
+- Trading in securities involves risk of loss. Consult a SEBI-registered professional before making real investment decisions.
+
+## License
+
+[MIT](LICENSE)

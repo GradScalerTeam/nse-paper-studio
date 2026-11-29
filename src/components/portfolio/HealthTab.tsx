@@ -104,7 +104,7 @@ export function HealthTab({ positions, report, onOpenReport }: HealthTabProps) {
   const ready = Object.keys(metrics).length > 0;
 
   return (
-    <div className="health scroll-fade">
+    <div className="health scroll-fade-bottom">
       <ul className="insights">
         {insights.map((i, k) => (
           <li key={k}>

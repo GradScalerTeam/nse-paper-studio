@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Educational NSE Paper Trading & Financial Research Studio powered by Antigravity",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n BRIDGE,WEB -c cyan,green \"node server/index.mjs\" \"vite\"",

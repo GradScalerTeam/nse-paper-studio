@@ -16,6 +16,7 @@ import {
   INDEX_RE,
 } from "./nse-mcp.mjs";
 import { REPORT_SCHEMA, buildReportPrompt, parseReport } from "./report.mjs";
+import { AGENT_SETTINGS, guardRequest, initToken, readJsonBody, setCors } from "./security.mjs";
 import { ANALYSIS_SCHEMA, buildAnalysisPrompt, parseAnalysis } from "./analysis.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -40,11 +41,6 @@ const EDUCATIONAL_SYSTEM_PREAMBLE = [
   "   and always explain in words what the chart shows."
 ].join("\n");
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
 
 function sendJson(res, status, data) {
   setCors(res);
@@ -52,14 +48,7 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-async function readBody(req) {
-  const chunks = [];
-  for await (const chunk of req) {
-    chunks.push(chunk);
-  }
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? JSON.parse(raw) : {};
-}
+const readBody = readJsonBody;
 
 async function getMcpStatus() {
   const configPath = path.join(os.homedir(), ".gemini", "config", "mcp_config.json");
@@ -326,83 +315,58 @@ function firstString(...vals) {
   return undefined;
 }
 
-/** Depth-limited search for the first string value whose key matches. */
-function findKey(obj, re, depth = 3) {
-  if (!obj || typeof obj !== "object" || depth < 0) return undefined;
-  for (const [k, v] of Object.entries(obj)) {
-    if (re.test(k) && typeof v === "string" && v.trim()) return v.trim();
-  }
-  for (const v of Object.values(obj)) {
-    if (v && typeof v === "object") {
-      const hit = findKey(v, re, depth - 1);
-      if (hit) return hit;
-    }
-  }
-  return undefined;
-}
-
-function findArgs(obj, depth = 3) {
-  if (!obj || typeof obj !== "object" || depth < 0) return undefined;
-  for (const [k, v] of Object.entries(obj)) {
-    if (/^(arguments|args|input|tool_input|parameters|params)$/i.test(k) && v != null) return v;
-  }
-  for (const v of Object.values(obj)) {
-    if (v && typeof v === "object") {
-      const hit = findArgs(v, depth - 1);
-      if (hit !== undefined) return hit;
-    }
-  }
-  return undefined;
-}
-
 function humanize(type) {
   return STEP_LABELS[type] || type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/**
+ * Turns an agy step_update into a UI step, or null to hide it.
+ * Real shape: { step_type: "tool", tool_name, tool_info: { name, parameters, output } }.
+ */
 function describeStep(step) {
   const type = String(step.step_type || "step");
-  const toolName = firstString(
-    step.tool_name,
-    step.toolName,
-    step.tool?.name,
-    step.mcp_tool?.tool_name,
-    step.mcp_tool?.name,
-    findKey(step, /^(tool_?name|function_?name)$/i)
-  );
-  const server = firstString(step.server_name, step.mcp_tool?.server_name, findKey(step, /^server_?name$/i));
-  const detail = firstString(
-    step.title,
-    step.summary,
-    step.description,
-    step.command,
-    step.command_line,
-    step.query,
-    step.url,
-    step.path,
-    step.file_path,
-    findKey(step, /^(command_?line|query|search_?query|url|absolute_?path|file_?path|directory_?path)$/i)
-  );
+  if (type === "finish" || type === "user_input") return null;
 
-  let args = findArgs(step);
-  if (args !== undefined && typeof args !== "string") {
-    try {
-      args = JSON.stringify(args);
-    } catch {
-      args = undefined;
+  if (type === "tool" || step.tool_info || step.tool_name) {
+    const info = step.tool_info || {};
+    const name = String(info.name || step.tool_name || "tool");
+    const params = info.parameters && typeof info.parameters === "object" ? info.parameters : {};
+
+    // MCP data calls: show the real server and tool, e.g. "nse-cm-market · cm_get_stock_quote"
+    if (name === "call_mcp_tool" || params.ToolName) {
+      return {
+        type: "mcp_tool",
+        kind: "tool",
+        label: `${params.ServerName ? `${params.ServerName} · ` : ""}${params.ToolName || "MCP tool"}`,
+        args: shortJson(params.Arguments),
+      };
     }
+
+    // The agent reading MCP tool schemas is internal bookkeeping — hide it.
+    // (anything under agy's own antigravity-cli folder: tool schemas, cached outputs).
+    const path = String(params.Path || params.AbsolutePath || "").replace(/\\/g, "/").toLowerCase();
+    if (name === "read_file" && path.includes("/antigravity-cli/")) return null;
+    // Same for shell commands that only inspect agy's own folders.
+    const cmd = String(params.CommandLine || params.command || "").replace(/\\/g, "/").toLowerCase();
+    if (name === "run_command" && cmd.includes("/antigravity-cli/")) return null;
+
+    const detail = firstString(params.query, params.Query, params.Url, params.url, params.CommandLine, params.Path, params.AbsolutePath);
+    return { type: name, kind: "tool", label: humanize(name), detail };
   }
-  if (typeof args === "string" && args.length > 280) args = `${args.slice(0, 280)}…`;
 
-  const thinking = THINKING_TYPES.test(type);
-  const label = thinking
-    ? "Thinking"
-    : toolName
-      ? server && !toolName.includes(server)
-        ? `${server} · ${toolName}`
-        : toolName
-      : humanize(type);
+  if (THINKING_TYPES.test(type)) return { type, kind: "thinking", label: "Thinking" };
+  return { type, kind: "tool", label: humanize(type) };
+}
 
-  return { type, label, detail, args: args || undefined, kind: thinking ? "thinking" : "tool" };
+function shortJson(v) {
+  if (v === undefined || v === null) return undefined;
+  let s;
+  try {
+    s = typeof v === "string" ? v : JSON.stringify(v);
+  } catch {
+    return undefined;
+  }
+  return s.length > 280 ? `${s.slice(0, 280)}…` : s;
 }
 
 function stepKeyOf(step) {
@@ -432,6 +396,8 @@ function handleChatStream(req, res, body) {
     "--output-format",
     "stream-json",
     "--dangerously-skip-permissions",
+    "--settings",
+    AGENT_SETTINGS,
   ];
 
   if (conversationId) {
@@ -464,6 +430,8 @@ function handleAnalyze(req, res, body) {
     "--output-format",
     "stream-json",
     "--dangerously-skip-permissions",
+    "--settings",
+    AGENT_SETTINGS,
     "--json-schema",
     JSON.stringify(ANALYSIS_SCHEMA),
     ...modelArgs(body),
@@ -501,6 +469,8 @@ function handlePortfolioReport(req, res, body) {
     "--output-format",
     "stream-json",
     "--dangerously-skip-permissions",
+    "--settings",
+    AGENT_SETTINGS,
     "--json-schema",
     JSON.stringify(REPORT_SCHEMA),
     ...modelArgs(body),
@@ -576,6 +546,7 @@ function runAgyStream(req, res, args, opts = {}) {
 
   const emitStep = (step) => {
     const info = describeStep(step);
+    if (!info) return;
     const rawState = String(step.state || "ACTIVE");
     const terminal = TERMINAL_STATE_RE.test(rawState);
     const status = terminal ? (ERROR_STATE_RE.test(rawState) ? "error" : "done") : "running";
@@ -704,13 +675,10 @@ function runAgyStream(req, res, args, opts = {}) {
   });
 }
 
+const BRIDGE_TOKEN = initToken();
+
 const server = http.createServer(async (req, res) => {
-  if (req.method === "OPTIONS") {
-    setCors(res);
-    res.writeHead(204);
-    res.end();
-    return;
-  }
+  if (!guardRequest(req, res, { token: BRIDGE_TOKEN, port: PORT })) return;
 
   const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
 

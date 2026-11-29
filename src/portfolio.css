@@ -1873,3 +1873,13 @@
     flex-wrap: wrap;
   }
 }
+
+/* Tab panes: fade only the bottom edge, so the top sits crisp under the allocation bar */
+.scroll-fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent 100%);
+}
+
+.pf-tab-body {
+  margin-top: 8px;
+}

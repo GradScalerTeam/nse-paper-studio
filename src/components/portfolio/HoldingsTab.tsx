@@ -27,7 +27,7 @@ export function HoldingsTab(p: HoldingsTabProps) {
 
   return (
     <div className="ht">
-      <div className="ht-table scroll-fade" role="listbox" aria-label="Holdings">
+      <div className="ht-table scroll-fade-bottom" role="listbox" aria-label="Holdings">
         <div className="ht-row ht-header" aria-hidden="true">
           <span>Stock</span>
           <span>3M</span>

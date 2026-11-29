@@ -116,7 +116,7 @@ export function ChatInput({ isStreaming, onSend, onStop, variant, accessory }: C
       )}
 
       <p className="composer-footnote">
-        Educational &amp; paper-trading simulation only · Not financial advice
+        Educational &amp; paper-trading simulation only · Not investment advice
       </p>
     </div>
   );

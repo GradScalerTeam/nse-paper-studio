@@ -6,8 +6,12 @@ dist/
 src-tauri/target/
 src-tauri/gen/schemas/
 
-# Local debug logs from the bridge (contain prompts and responses)
+# Bridge runtime secret and local debug logs (prompts and responses)
+server/.runtime/
 server/.debug/
+
+# Local data import for the app (personal chats/portfolio)
+public/import/
 
 # Local backups and tooling output
 .ui-backup-*/

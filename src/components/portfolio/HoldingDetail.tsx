@@ -67,7 +67,7 @@ export function HoldingDetail({
   }, [a, holding.avgPrice]);
 
   return (
-    <div className="hd scroll-fade">
+    <div className="hd scroll-fade-bottom">
       {/* header: name, price, actions */}
       <header className="hd-head">
         <div className="hd-title">

@@ -1,5 +1,7 @@
 # Zubi Dubi
 
+![Zubi Dubi: practice the Indian stock market without risking a rupee. An AI mentor with live NSE data, real charts and a paper portfolio.](docs/hero.png)
+
 An educational NSE research and paper-trading app. Chat with an AI mentor, track a simulated portfolio with live NSE prices, and get AI analysis of stocks and your whole portfolio.
 
 Powered by the [Google Antigravity CLI](https://antigravity.google) (`agy`) and NSE's official MCP data servers. Zubi Dubi does not ship its own AI model or API key: it runs on your own Antigravity account and quota.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { UsageGroup, UsageResponse } from "../types/chat";
+import { apiFetch } from "../lib/api";
 
 export function useUsage() {
   const [usage, setUsage] = useState<UsageResponse | null>(null);
@@ -10,7 +11,7 @@ export function useUsage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/usage${force ? "?refresh=1" : ""}`);
+      const res = await apiFetch(`/api/usage${force ? "?refresh=1" : ""}`);
       const data = (await res.json()) as UsageResponse & { error?: string };
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       setUsage(data);

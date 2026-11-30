@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Effort, ModelFamily, ModelSelection, ModelsResponse } from "../types/chat";
+import { apiFetch } from "../lib/api";
 
 const STORAGE_KEY = "artha.model.v1";
 
@@ -52,7 +53,7 @@ export function useModels() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/models");
+        const res = await apiFetch("/api/models");
         const data = (await res.json()) as ModelsResponse & { error?: string };
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         if (cancelled) return;

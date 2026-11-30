@@ -18,6 +18,7 @@ import { useUsage, groupForModel, tightestRemaining } from "./hooks/useUsage";
 import { ModelPicker } from "./components/ModelPicker";
 import { UsageModal } from "./components/UsageModal";
 import type { ChatSession, McpStatusResponse } from "./types/chat";
+import { apiFetch } from "./lib/api";
 
 function greeting() {
   const h = new Date().getHours();
@@ -57,7 +58,7 @@ export function App() {
   const fetchMcpStatus = useCallback(async () => {
     setLoadingMcp(true);
     try {
-      const res = await fetch("/api/mcp-status");
+      const res = await apiFetch("/api/mcp-status");
       if (res.ok) setMcpStatus((await res.json()) as McpStatusResponse);
     } catch {
       setMcpStatus({ connected: false, source: "offline", servers: [] });

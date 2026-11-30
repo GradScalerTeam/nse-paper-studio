@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import type { ChatMessageItem } from "../types/chat";
 import { applyStep, finishSteps, type StepPayload } from "../lib/steps";
+import { apiFetch } from "../lib/api";
 
 function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -90,7 +91,7 @@ export function useAntigravityChat() {
         setMessages((prev) => prev.map((m) => (m.id === assistantId ? fn(m) : m)));
 
       try {
-        const res = await fetch("/api/chat", {
+        const res = await apiFetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

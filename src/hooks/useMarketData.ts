@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistoryRow, Quote, RiskMetrics } from "../types/portfolio";
+import { apiFetch } from "../lib/api";
 
 /** Live quotes for a set of symbols, refreshed every minute. */
 export function useQuotes(symbols: string[]) {
@@ -12,7 +13,7 @@ export function useQuotes(symbols: string[]) {
     if (!key) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(key)}`);
+      const res = await apiFetch(`/api/quotes?symbols=${encodeURIComponent(key)}`);
       const data = (await res.json()) as {
         quotes?: Record<string, Quote>;
         errors?: Record<string, string>;
@@ -63,7 +64,7 @@ export function useHistory(symbol: string | null, months: number) {
     const id = ++reqId.current;
     setLoading(true);
     setError(null);
-    fetch(`/api/history?symbol=${encodeURIComponent(symbol)}&months=${months}`)
+    apiFetch(`/api/history?symbol=${encodeURIComponent(symbol)}&months=${months}`)
       .then(async (res) => {
         const data = (await res.json()) as { rows?: HistoryRow[]; error?: string };
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -95,7 +96,7 @@ async function fetchHistory(key: { symbol?: string; index?: string }, months: nu
   const qs = key.symbol
     ? `symbol=${encodeURIComponent(key.symbol)}`
     : `index=${encodeURIComponent(key.index ?? "")}`;
-  const res = await fetch(`/api/history?${qs}&months=${months}`);
+  const res = await apiFetch(`/api/history?${qs}&months=${months}`);
   const data = (await res.json()) as { rows?: HistoryRow[]; error?: string };
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   const rows = data.rows || [];
@@ -158,7 +159,7 @@ export function useRiskMetrics(symbols: string[], enabled = true) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(`/api/risk?symbols=${encodeURIComponent(key)}`)
+    apiFetch(`/api/risk?symbols=${encodeURIComponent(key)}`)
       .then(async (res) => {
         const data = (await res.json()) as { metrics?: Record<string, RiskMetrics>; error?: string };
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -182,7 +183,7 @@ export interface SymbolMatch {
 }
 
 export async function searchSymbols(q: string): Promise<SymbolMatch[]> {
-  const res = await fetch(`/api/symbols?q=${encodeURIComponent(q)}`);
+  const res = await apiFetch(`/api/symbols?q=${encodeURIComponent(q)}`);
   if (!res.ok) return [];
   const data = (await res.json()) as { results?: SymbolMatch[] };
   return data.results || [];

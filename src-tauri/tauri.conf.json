@@ -26,6 +26,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "resources": {
+      "../server/*.mjs": "server/"
+    },
+    "category": "Finance"
   }
 }

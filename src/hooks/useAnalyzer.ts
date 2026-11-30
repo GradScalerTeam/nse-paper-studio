@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { ToolStep } from "../types/chat";
 import { applyStep, finishSteps, type StepPayload } from "../lib/steps";
 import { readSse } from "../lib/sse";
+import { apiFetch } from "../lib/api";
 
 export interface AnalyzeRun {
   running: boolean;
@@ -45,7 +46,7 @@ export function useAgyJobs() {
     let steps: ToolStep[] = [];
 
     try {
-      const res = await fetch(spec.url, {
+      const res = await apiFetch(spec.url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(spec.body),

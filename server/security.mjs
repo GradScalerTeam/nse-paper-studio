@@ -15,7 +15,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const RUNTIME_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), ".runtime");
+// The desktop app points ZUBI_DATA_DIR at its app-data folder, since the bundled
+// server folder may be read-only.
+const RUNTIME_DIR = process.env.ZUBI_DATA_DIR
+  ? path.join(process.env.ZUBI_DATA_DIR, "runtime")
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), ".runtime");
 export const TOKEN_FILE = path.join(RUNTIME_DIR, "bridge-token");
 export const TOKEN_HEADER = "x-zubi-token";
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -32,12 +36,18 @@ const ALLOWED_ORIGINS = new Set([
     .filter(Boolean),
 ]);
 
-/** Creates (or reuses ZUBI_BRIDGE_TOKEN) and stores the per-run token. */
+/** Creates (or reuses ZUBI_BRIDGE_TOKEN) the per-run token. */
 export function initToken() {
-  const token = process.env.ZUBI_BRIDGE_TOKEN || crypto.randomBytes(32).toString("hex");
+  return process.env.ZUBI_BRIDGE_TOKEN || crypto.randomBytes(32).toString("hex");
+}
+
+/**
+ * Stores the token for the dev proxy. Call only once the port is bound, so a
+ * second bridge that fails to start can't overwrite the running bridge's token.
+ */
+export function writeToken(token) {
   fs.mkdirSync(RUNTIME_DIR, { recursive: true });
   fs.writeFileSync(TOKEN_FILE, token, { mode: 0o600 });
-  return token;
 }
 
 function safeEqual(a, b) {

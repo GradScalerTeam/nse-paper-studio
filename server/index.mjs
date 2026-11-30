@@ -16,7 +16,7 @@ import {
   INDEX_RE,
 } from "./nse-mcp.mjs";
 import { REPORT_SCHEMA, buildReportPrompt, parseReport } from "./report.mjs";
-import { AGENT_SETTINGS, guardRequest, initToken, readJsonBody, setCors } from "./security.mjs";
+import { AGENT_SETTINGS, guardRequest, initToken, readJsonBody, setCors, writeToken } from "./security.mjs";
 import { ANALYSIS_SCHEMA, buildAnalysisPrompt, parseAnalysis } from "./analysis.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -291,7 +291,9 @@ async function getUsage(force) {
 /* Tool-step extraction                                                */
 /* ------------------------------------------------------------------ */
 
-const DEBUG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), ".debug");
+const DEBUG_DIR = process.env.ZUBI_DATA_DIR
+  ? path.join(process.env.ZUBI_DATA_DIR, "debug")
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), ".debug");
 const TERMINAL_STATE_RE = /DONE|COMPLETE|SUCCESS|FINISH|ERROR|FAIL|CANCEL|SKIP/i;
 const ERROR_STATE_RE = /ERROR|FAIL|CANCEL/i;
 const THINKING_TYPES = /planner|thinking|thought|reasoning/i;
@@ -823,5 +825,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
+  writeToken(BRIDGE_TOKEN);
   console.log(`Zubi Dubi Antigravity Bridge listening on http://127.0.0.1:${PORT}`);
 });

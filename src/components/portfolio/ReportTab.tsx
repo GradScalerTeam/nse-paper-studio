@@ -8,6 +8,9 @@ import { ScoreRing } from "../charts/ScoreRing";
 import { ToolSteps } from "../ToolSteps";
 import { ImpactIcon, Sources } from "./HoldingDetail";
 import { Orb } from "../Orb";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capOf } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface ReportTabProps {
   positions: Position[];
@@ -28,6 +31,7 @@ const STATUS: Record<HoldingStatus, { label: string; Icon: typeof CircleCheck }>
 
 export function ReportTab({ positions, record, run, modelPicker, onGenerate, onCancel }: ReportTabProps) {
   const running = Boolean(run?.running);
+  const caps = useMarketCaps();
   const current = positions.map((p) => p.holding.symbol).sort().join(",");
   const stale = record && [...record.symbols].sort().join(",") !== current;
 
@@ -121,7 +125,10 @@ export function ReportTab({ positions, record, run, modelPicker, onGenerate, onC
               const ltp = ltpOf.get(h.symbol);
               return (
                 <div key={h.symbol} className="st-row" role="row">
-                  <span className="st-sym">{h.symbol}</span>
+                  <span className="st-sym">
+                    {h.symbol}
+                    <CapTag cap={capOf(h.symbol, caps)} />
+                  </span>
                   <span className="st-sector">{h.sector}</span>
                   <span className={`hstatus hstatus-${h.status}`}>
                     <S.Icon size={13} strokeWidth={2} /> {S.label}

@@ -89,7 +89,8 @@ export function buildReportPrompt({ holdings, today }) {
     (h) =>
       `- ${h.symbol}: ${h.quantity} shares @ avg ₹${h.avgPrice}` +
       (h.ltp ? `, last ₹${h.ltp}` : "") +
-      (h.weightPct != null ? `, ${h.weightPct.toFixed(1)}% of portfolio value` : "")
+      (h.weightPct != null ? `, ${h.weightPct.toFixed(1)}% of portfolio value` : "") +
+      (h.marketCap ? ` (${h.marketCap})` : "")
   );
   return [
     "You are Zubi Dubi, an educational NSE equity research mentor inside a PAPER-TRADING learning app.",
@@ -110,7 +111,8 @@ export function buildReportPrompt({ holdings, today }) {
     "- status: on-track (behaving well vs its levels), watch (near an important level), at-risk (broke key support / large loss).",
     "- keyLevel: the one price that matters most for that stock right now.",
     "- healthScore 0-100 reflects diversification, concentration, drawdowns and risk — explain it in summary.",
-    "- risks: 2-5 portfolio-level risks (concentration, sector overlap, correlation, volatility, macro).",
+    "- risks: 2-5 portfolio-level risks (concentration, sector overlap, market-cap mix, correlation, volatility, macro).",
+    "- Market-cap classes above are AMFI's official SEBI list (top 100 = large, 101-250 = mid, rest = small); use them as given.",
     "- drivers: 3-6 specific news/policy/geopolitical items, naming which symbols they affect.",
     "- learningActions: 3-5 short, beginner-friendly things to practise or watch.",
     "- Plain, simple language. Return only JSON that matches the schema.",

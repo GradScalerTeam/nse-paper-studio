@@ -84,6 +84,7 @@ The built app starts its own bridge on a free local port and stops it when you q
 
 - Your chats, portfolio and analyses are stored locally in the app, not on any server.
 - Live prices, charts and portfolio health use the NSE data sources directly and do not use AI quota. Chat, Analyse and Portfolio report use your Antigravity quota.
+- Large, mid and small cap labels come from the most accurate source that covers each stock: AMFI's official half-yearly list (SEBI rule: the top 100 companies by average market cap are large caps, the next 150 mid caps, the rest small caps), then the same list matched by ISIN for renamed symbols, then NSE index membership (NIFTY 100, Midcap 150, Smallcap 250, Microcap 250) as an estimate for newer listings, marked with *. Both sources are public files with no key; a copy ships in `server/marketcap.json` and the bridge fetches newer ones on its own. To refresh the shipped copy, run `pnpm update:marketcap 30Jun2026` (or pass a downloaded AMFI `.xlsx` with its date and period).
 - Set `BRIDGE_PORT` or `AGY_BIN` environment variables if you need a different bridge port or `agy` path.
 
 ## Security

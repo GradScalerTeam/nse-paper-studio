@@ -1,11 +1,14 @@
 import { useMemo } from "react";
-import { Layers, Activity, Scale, ArrowDownRight, Sparkles } from "lucide-react";
+import { Layers, Activity, Scale, ArrowDownRight, Sparkles, PieChart } from "lucide-react";
 import type { ReportRecord } from "../../types/portfolio";
 import type { Position } from "../../lib/positions";
 import { useRiskMetrics } from "../../hooks/useMarketData";
 import { signedPct } from "../../lib/format";
 import { BarList } from "../charts/BarList";
 import { AllocationBar } from "../charts/AllocationBar";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capRows } from "../../lib/analytics";
+import { capTone, type CapClass } from "../../lib/marketCap";
 
 interface HealthTabProps {
   positions: Position[];
@@ -20,6 +23,9 @@ interface HealthTabProps {
 export function HealthTab({ positions, report, onOpenReport }: HealthTabProps) {
   const symbols = useMemo(() => positions.map((p) => p.holding.symbol), [positions]);
   const { metrics, loading, error } = useRiskMetrics(symbols);
+  const capList = useMarketCaps();
+  const caps = useMemo(() => capRows(positions, capList), [positions, capList]);
+  const capPct = (cls: CapClass) => caps.find((c) => c.cls === cls)?.weightPct ?? 0;
 
   const h = useMemo(() => {
     const weights = positions.map((p) => ({ sym: p.holding.symbol, w: p.weight }));
@@ -83,6 +89,19 @@ export function HealthTab({ positions, report, onOpenReport }: HealthTabProps) {
       icon: Scale,
       text: `Last 3 months: your stocks ${signedPct(h.basketReturn)} vs NIFTY 50 ${signedPct(h.indexReturn)} (weighted).`,
     });
+  if (caps.some((c) => c.cls === "Large cap" || c.cls === "Mid cap" || c.cls === "Small cap")) {
+    const small = capPct("Small cap");
+    const large = capPct("Large cap");
+    insights.push({
+      icon: PieChart,
+      text:
+        small >= 40
+          ? `${small.toFixed(0)}% is in small caps: they can rise faster but usually fall harder and are harder to sell in a bad market.`
+          : large >= 60
+            ? `${large.toFixed(0)}% is in large caps, the 100 biggest companies: usually steadier and easy to trade.`
+            : `Market cap mix: ${large.toFixed(0)}% large, ${capPct("Mid cap").toFixed(0)}% mid, ${small.toFixed(0)}% small caps.`,
+    });
+  }
   if (h.deepest && h.deepest.fromHigh <= -20)
     insights.push({
       icon: ArrowDownRight,
@@ -209,6 +228,25 @@ export function HealthTab({ positions, report, onOpenReport }: HealthTabProps) {
             })}
           </div>
           <p className="panel-note">Annualised volatility (60 days) and where today's price sits between the 52-week low and high.</p>
+        </section>
+
+        <section className="panel panel-wide">
+          <header className="panel-h">
+            <h3>Market cap mix</h3>
+            <span className="panel-kpi">
+              <em>AMFI {capList?.period ?? "list"}</em>
+            </span>
+          </header>
+          <AllocationBar
+            items={caps.map((c) => ({ label: c.cls, weight: c.value }))}
+            labelMin={8}
+            keepOrder
+            toneClass={(label) => capTone(label as CapClass)}
+          />
+          <p className="panel-note">
+            Large caps are the 100 biggest listed companies by average market cap, mid caps the next 150, small caps the
+            rest (SEBI rule, AMFI list).
+          </p>
         </section>
 
         <section className="panel panel-wide">

@@ -9,6 +9,9 @@ import { PriceChart, type RefLine } from "../charts/PriceChart";
 import { RangeMeter } from "../charts/RangeMeter";
 import { ScenarioBars } from "../charts/ScenarioBars";
 import { ToolSteps } from "../ToolSteps";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capOf, capSize } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface HoldingDetailProps {
   position: Position;
@@ -51,6 +54,7 @@ export function HoldingDetail({
   const [atab, setAtab] = useState<AnalysisTab>("takeaways");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const history = useHistory(holding.symbol, months);
+  const cap = capOf(holding.symbol, useMarketCaps());
 
   const a = record?.analysis;
   const price = position.ltp;
@@ -72,6 +76,7 @@ export function HoldingDetail({
       <header className="hd-head">
         <div className="hd-title">
           <h2>{holding.symbol}</h2>
+          <CapTag cap={cap} />
           <span className="hd-ltp">{inr(price)}</span>
           <span className="hd-change">
             {quote ? `${signedPct(quote.changePct)} today` : quoteError ? "Live price unavailable" : ""}
@@ -113,6 +118,16 @@ export function HoldingDetail({
         <Fact k="Value" v={inr(position.value)} />
         <Fact k="P&L" v={`${signedInr(position.pnl)} · ${signedPct(position.pnlPct)}`} strong />
         <Fact k="52W" v={quote ? `${num(quote.low52)} – ${num(quote.high52)}` : "—"} />
+        <Fact
+          k="Market cap"
+          v={
+            cap.rank !== null && cap.capCr !== null
+              ? `${cap.cls} · #${cap.rank} · ${capSize(cap.capCr)}`
+              : cap.estimated
+                ? `${cap.cls} (estimated)`
+                : cap.cls
+          }
+        />
       </dl>
       {holding.note && <p className="hd-note">“{holding.note}”</p>}
 

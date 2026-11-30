@@ -4,12 +4,15 @@ import type { Position } from "../../lib/positions";
 import { trend } from "../../lib/analytics";
 import { inr, inrWhole, signedPct } from "../../lib/format";
 import { SearchSelect } from "../SearchSelect";
+import { capOf, type MarketCapList } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface SectorBoardProps {
   sectors: SectorRow[];
   positions: Position[];
   /** sector name → colour slot 1-6 (others render neutral) */
   colors: Map<string, number>;
+  caps: MarketCapList | null;
   onOpenStock: (holdingId: string) => void;
 }
 
@@ -24,7 +27,7 @@ const signedMoney = (v: number) => `${v > 0 ? "+" : ""}${inrWhole(v)}`;
  * Sector explorer: a searchable sector picker with the selected sector's
  * summary on the left and every company in it on the right.
  */
-export function SectorBoard({ sectors, positions, colors, onOpenStock }: SectorBoardProps) {
+export function SectorBoard({ sectors, positions, colors, caps, onOpenStock }: SectorBoardProps) {
   const [selected, setSelected] = useState<string | null>(sectors[0]?.sector ?? null);
 
   const members = useMemo(() => {
@@ -136,7 +139,9 @@ export function SectorBoard({ sectors, positions, colors, onOpenStock }: SectorB
                     {p.holding.symbol.charAt(0)}
                   </span>
                   <span className="at-stock-text">
-                    <b>{p.holding.symbol}</b>
+                    <b>
+                      {p.holding.symbol} <CapTag cap={capOf(p.holding.symbol, caps)} />
+                    </b>
                     <em>
                       {p.holding.quantity} × {inr(p.holding.avgPrice)}
                     </em>

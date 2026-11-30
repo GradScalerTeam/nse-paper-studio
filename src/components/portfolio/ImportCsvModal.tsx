@@ -9,6 +9,9 @@ import {
   type CsvParseResult,
   type NseCheck,
 } from "../../lib/csvImport";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { CAP_ORDER, capOf } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface ImportCsvModalProps {
   open: boolean;
@@ -28,6 +31,7 @@ export function ImportCsvModal({ open, existingSymbols, onImport, onClose }: Imp
   const [checks, setChecks] = useState<Record<string, NseCheck> | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const caps = useMarketCaps();
 
   useEffect(() => {
     if (!open) return;
@@ -90,6 +94,9 @@ export function ImportCsvModal({ open, existingSymbols, onImport, onClose }: Imp
   const converted = valid.filter((v) => v.from);
   const existing = new Set(existingSymbols);
   const overlapping = valid.filter((v) => existing.has(v.symbol));
+  const capMix = CAP_ORDER.map((cls) => ({ cls, n: valid.filter((v) => capOf(v.symbol, caps).cls === cls).length })).filter(
+    (c) => c.n > 0
+  );
   const newCount = valid.length - overlapping.length;
   const importCount = checking ? 0 : replaceExisting ? valid.length : newCount;
 
@@ -160,6 +167,11 @@ export function ImportCsvModal({ open, existingSymbols, onImport, onClose }: Imp
                     {excluded.length > 0 && ` · ${excluded.length} not on NSE`}
                   </>
                 )}
+                {!checking && capMix.length > 0 && (
+                  <span className="csv-capmix">
+                    {capMix.map((c) => `${c.n} ${c.cls === "ETF / Fund" ? "ETF / fund" : c.cls.toLowerCase()}`).join(" · ")}
+                  </span>
+                )}
                 {result.columns && (
                   <em>
                     {result.sheet ? `Sheet “${result.sheet}” · ` : ""}Read from “{result.columns.symbol}”, “
@@ -172,6 +184,7 @@ export function ImportCsvModal({ open, existingSymbols, onImport, onClose }: Imp
                 <div className="csv-table scroll-fade-bottom" role="table" aria-label="Positions to import">
                   <div className="csv-row csv-head" role="row">
                     <span>Stock</span>
+                    <span>Market cap</span>
                     <span className="ht-num">Qty</span>
                     <span className="ht-num">Avg price</span>
                     <span className="ht-num">Status</span>
@@ -183,6 +196,9 @@ export function ImportCsvModal({ open, existingSymbols, onImport, onClose }: Imp
                         <span className="csv-sym">
                           {v.symbol}
                           {v.from && <em title="Symbol in your file">from {v.from}</em>}
+                        </span>
+                        <span className="csv-cap">
+                          <CapTag cap={capOf(v.symbol, caps)} />
                         </span>
                         <span className="ht-num">{v.quantity.toLocaleString("en-IN")}</span>
                         <span className="ht-num">₹{v.avgPrice.toLocaleString("en-IN")}</span>

@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Lightbulb } from "lucide-react";
 import type { HistoryRow, ReportRecord } from "../../types/portfolio";
 import type { Position } from "../../lib/positions";
 import { useHistories } from "../../hooks/useMarketData";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capOf, capTone, type CapClass } from "../../lib/marketCap";
 import {
+  capRows,
   insights as buildInsights,
   kpis as buildKpis,
   periodReturn,
@@ -20,6 +23,7 @@ import { DonutChart } from "../charts/DonutChart";
 import { CompareChart } from "../charts/CompareChart";
 import { MoverList, type MoverItem } from "./MoverList";
 import { SectorBoard } from "./SectorBoard";
+import { CapTag } from "./CapTag";
 
 interface AnalyticsTabProps {
   positions: Position[];
@@ -42,10 +46,14 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "weight", desc: true });
   const { series: indexSeries } = useHistories([], 3, INDEX);
   const indexRows = indexSeries[INDEX];
+  const capList = useMarketCaps();
+  const [capFilter, setCapFilter] = useState<CapClass | null>(null);
+  const tableRef = useRef<HTMLElement>(null);
 
   const a = useMemo(() => {
     const k = buildKpis(positions);
     const sectors = sectorRows(positions, report);
+    const caps = capRows(positions, capList);
     const series = portfolioSeries(positions, histories, indexRows);
     const portfolioReturn = periodReturn(series.rows);
     const indexReturn = periodReturn(indexRows);
@@ -57,6 +65,8 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
     return {
       k,
       sectors,
+      caps,
+      capSlices: caps.map((c) => ({ label: c.cls, value: c.value, pct: c.weightPct, members: c.symbols })),
       series,
       portfolioReturn,
       indexReturn,
@@ -64,9 +74,9 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
       stockSlices: stockSlices(positions, 7),
       sectorSlices,
       colors: sectorColors(sectors),
-      insights: buildInsights({ positions, k, sectors, portfolioReturn, indexReturn }),
+      insights: buildInsights({ positions, k, sectors, caps, portfolioReturn, indexReturn }),
     };
-  }, [positions, histories, indexRows, report]);
+  }, [positions, histories, indexRows, report, capList]);
 
   const priced = positions.filter((p) => p.pnlPct !== null);
   const gainers = [...priced].sort((x, y) => (y.pnlPct ?? 0) - (x.pnlPct ?? 0)).filter((p) => (p.pnlPct ?? 0) > 0);
@@ -90,7 +100,10 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
         return a.ret3m.get(p.holding.symbol) ?? -Infinity;
     }
   };
-  const rows = [...positions].sort((x, y) => {
+  const capCls = (p: Position) => capOf(p.holding.symbol, capList).cls;
+  const rows = [...positions]
+    .filter((p) => !capFilter || capCls(p) === capFilter)
+    .sort((x, y) => {
     const vx = sortValue(x);
     const vy = sortValue(y);
     const cmp = typeof vx === "string" ? vx.localeCompare(vy as string) : (vx as number) - (vy as number);
@@ -119,11 +132,16 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
     pct: p.pnlPct ?? 0,
     pnl: p.pnl ?? 0,
     badgeClass: badgeClass(p),
+    cap: capOf(p.holding.symbol, capList),
   });
   function badgeClass(p: Position) {
     const c = a.colors.get(sectorOf(p, report));
     return c ? `sector-c${c}` : "sector-none";
   }
+  const showCap = (cls: CapClass) => {
+    setCapFilter(cls);
+    tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const openSymbol = (symbol: string) => {
     const p = positions.find((x) => x.holding.symbol === symbol);
     if (p) onOpenStock(p.holding.id);
@@ -231,6 +249,67 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
           )}
         </section>
 
+        <section className="panel">
+          <header className="panel-h">
+            <h3>Allocation by market cap</h3>
+            <span className="panel-kpi">
+              <em>AMFI {capList?.period ?? "list"}</em>
+            </span>
+          </header>
+          <DonutChart
+            slices={a.capSlices}
+            centerValue={`${a.caps.length}`}
+            centerLabel={a.caps.length === 1 ? "class" : "classes"}
+            onSelect={(s) => showCap(s.label as CapClass)}
+            toneClass={(s) => capTone(s.label as CapClass)}
+          />
+        </section>
+
+        <section className="panel">
+          <header className="panel-h">
+            <h3>Market cap mix</h3>
+            <span className="panel-kpi">
+              <em>click a row to list its stocks</em>
+            </span>
+          </header>
+          <div className="cap-table" role="table" aria-label="Market cap mix">
+            <div className="cap-row cap-head" role="row">
+              <span>Class</span>
+              <span>Weight</span>
+              <span className="at-num">Value</span>
+              <span className="at-num">P&amp;L %</span>
+              <span className="at-num">Today</span>
+            </div>
+            {a.caps.map((c) => (
+              <button key={c.cls} type="button" role="row" className="cap-row" onClick={() => showCap(c.cls)}>
+                <span className="cap-name">
+                  <i className={`sector-dot ${capTone(c.cls)}`} />
+                  <span>
+                    <b>{c.cls}</b>
+                    <em>
+                      {c.symbols.length} stock{c.symbols.length === 1 ? "" : "s"}
+                    </em>
+                  </span>
+                </span>
+                <span className="cap-weight">
+                  <span className="sb-share-bar" aria-hidden="true">
+                    <i className={capTone(c.cls)} style={{ width: `${Math.max(2, c.weightPct)}%` }} />
+                  </span>
+                  <span className="sb-share-pct">{c.weightPct.toFixed(0)}%</span>
+                </span>
+                <span className="at-num">{inrWhole(c.value)}</span>
+                <span className={`at-num ${c.priced ? trend(c.pnlPct) : ""}`}>{c.priced ? signedPct(c.pnlPct) : "—"}</span>
+                <span className={`at-num ${trend(c.dayPct)}`}>{signedPct(c.dayPct)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="panel-note">
+            SEBI's rule, from AMFI's official list{capList ? ` for ${capList.period}` : ""}: the 100 biggest listed
+            companies by average market cap are large caps, the next 150 mid caps, the rest small caps. Tags marked *
+            are newer listings not in that list yet, placed by their NSE index instead.
+          </p>
+        </section>
+
         <section className="panel panel-wide">
           <header className="panel-h">
             <h3>Your holdings vs {INDEX} · 3 months</h3>
@@ -292,16 +371,29 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
                 <em>{a.sectors.length} sectors · pick one to see its companies</em>
               </span>
             </header>
-            <SectorBoard sectors={a.sectors} positions={positions} colors={a.colors} onOpenStock={onOpenStock} />
+            <SectorBoard sectors={a.sectors} positions={positions} colors={a.colors} caps={capList} onOpenStock={onOpenStock} />
           </section>
         )}
 
-        <section className="panel panel-wide">
+        <section className="panel panel-wide at-all" ref={tableRef}>
           <header className="panel-h">
             <h3>All stocks</h3>
-            <span className="panel-kpi">
-              <em>click a column to sort · click a stock to open it</em>
-            </span>
+            <div className="cap-filter" role="group" aria-label="Filter by market cap">
+              <button type="button" className={!capFilter ? "is-on" : ""} onClick={() => setCapFilter(null)}>
+                All <em>{positions.length}</em>
+              </button>
+              {a.caps.map((c) => (
+                <button
+                  key={c.cls}
+                  type="button"
+                  className={capFilter === c.cls ? "is-on" : ""}
+                  onClick={() => setCapFilter(capFilter === c.cls ? null : c.cls)}
+                >
+                  <i className={`sector-dot ${capTone(c.cls)}`} />
+                  {c.cls} <em>{c.symbols.length}</em>
+                </button>
+              ))}
+            </div>
           </header>
           <div className="at-table" role="table" aria-label="All stocks">
             <div className="at-row at-head" role="row">
@@ -329,7 +421,9 @@ export function AnalyticsTab({ positions, histories, report, onOpenStock }: Anal
                     {p.holding.symbol.charAt(0)}
                   </span>
                   <span className="at-stock-text">
-                    <b>{p.holding.symbol}</b>
+                    <b>
+                      {p.holding.symbol} <CapTag cap={capOf(p.holding.symbol, capList)} />
+                    </b>
                     <em>
                       {sectorOf(p, report)} · {p.holding.quantity} × {inr(p.holding.avgPrice)}
                     </em>

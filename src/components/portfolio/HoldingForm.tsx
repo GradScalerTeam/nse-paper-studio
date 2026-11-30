@@ -5,6 +5,9 @@ import type { Holding } from "../../types/portfolio";
 import type { HoldingInput } from "../../hooks/usePortfolio";
 import { searchSymbols, type SymbolMatch } from "../../hooks/useMarketData";
 import { signedPct } from "../../lib/format";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capOf, capSize } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface HoldingFormProps {
   open: boolean;
@@ -23,6 +26,8 @@ export function HoldingForm({ open, initial, existingSymbols, onSubmit, onClose 
   const [matches, setMatches] = useState<SymbolMatch[]>([]);
   const [showMatches, setShowMatches] = useState(false);
   const searchId = useRef(0);
+  const caps = useMarketCaps();
+  const cap = symbol.trim().length >= 2 ? capOf(symbol.trim(), caps) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -119,7 +124,10 @@ export function HoldingForm({ open, initial, existingSymbols, onSubmit, onClose 
                         setShowMatches(false);
                       }}
                     >
-                      <span className="combo-sym">{m.symbol}</span>
+                      <span className="combo-sym">
+                        {m.symbol}
+                        <CapTag cap={capOf(m.symbol, caps)} />
+                      </span>
                       <span className="combo-meta">
                         ₹{m.lastClose.toLocaleString("en-IN")} · {signedPct(m.changePct)}
                       </span>
@@ -128,6 +136,13 @@ export function HoldingForm({ open, initial, existingSymbols, onSubmit, onClose 
                 </div>
               )}
             </div>
+            {cap && (cap.rank !== null || cap.estimated) && (
+              <span className="field-hint">
+                {cap.rank !== null && cap.capCr !== null
+                  ? `${cap.cls} · AMFI rank ${cap.rank} · ${capSize(cap.capCr)} average market cap`
+                  : `${cap.cls} · ${cap.basis}`}
+              </span>
+            )}
           </label>
 
           <div className="field-row">

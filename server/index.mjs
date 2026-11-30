@@ -19,6 +19,7 @@ import {
 import { REPORT_SCHEMA, buildReportPrompt, parseReport } from "./report.mjs";
 import { AGENT_SETTINGS, guardRequest, initToken, readJsonBody, setCors, writeToken } from "./security.mjs";
 import { ANALYSIS_SCHEMA, buildAnalysisPrompt, parseAnalysis } from "./analysis.mjs";
+import { capLabel, getMarketCaps } from "./marketcap.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -416,7 +417,7 @@ function handleChatStream(req, res, body) {
   runAgyStream(req, res, args, { conversationId });
 }
 
-function handleAnalyze(req, res, body) {
+async function handleAnalyze(req, res, body) {
   const symbol = String(body.symbol || "").trim().toUpperCase();
   const quantity = Number(body.quantity);
   const avgPrice = Number(body.avgPrice);
@@ -429,6 +430,7 @@ function handleAnalyze(req, res, body) {
     symbol,
     quantity,
     avgPrice,
+    marketCap: capLabel(await getMarketCaps().catch(() => null), symbol),
     today: new Date().toISOString().slice(0, 10),
   });
 
@@ -454,7 +456,7 @@ function handleAnalyze(req, res, body) {
   });
 }
 
-function handlePortfolioReport(req, res, body) {
+async function handlePortfolioReport(req, res, body) {
   const holdings = (Array.isArray(body.holdings) ? body.holdings : [])
     .map((h) => ({
       symbol: String(h?.symbol || "").trim().toUpperCase(),
@@ -470,6 +472,9 @@ function handlePortfolioReport(req, res, body) {
     sendJson(res, 400, { error: "Add at least one holding first." });
     return;
   }
+
+  const caps = await getMarketCaps().catch(() => null);
+  for (const h of holdings) h.marketCap = capLabel(caps, h.symbol);
 
   const args = [
     "-p",
@@ -761,7 +766,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && url.pathname === "/api/portfolio-report") {
     try {
-      handlePortfolioReport(req, res, await readBody(req));
+      await handlePortfolioReport(req, res, await readBody(req));
     } catch (err) {
       sendJson(res, 400, { error: err instanceof Error ? err.message : "Invalid request" });
     }
@@ -779,6 +784,17 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { symbol, rows: await getHistory(symbol, months) });
     } catch (err) {
       sendJson(res, 502, { error: err instanceof Error ? err.message : "History lookup failed" });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/market-cap") {
+    try {
+      const caps = await getMarketCaps();
+      if (!caps) throw new Error("No market-cap list available");
+      sendJson(res, 200, caps);
+    } catch (err) {
+      sendJson(res, 502, { error: err instanceof Error ? err.message : "Market-cap list unavailable" });
     }
     return;
   }
@@ -816,7 +832,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && url.pathname === "/api/analyze") {
     try {
-      handleAnalyze(req, res, await readBody(req));
+      await handleAnalyze(req, res, await readBody(req));
     } catch (err) {
       sendJson(res, 400, { error: err instanceof Error ? err.message : "Invalid request" });
     }

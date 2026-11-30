@@ -11,7 +11,8 @@ interface CompareChartProps {
 
 const M = { top: 14, right: 96, bottom: 26, left: 44 };
 
-// Monochrome series styles: told apart by tone + dash pattern + direct labels.
+// Series styles: the first line and the index get their own colours, the rest
+// stay monochrome; all are also told apart by dash pattern + direct labels.
 const STYLES = [
   { cls: "cmp-s0", dash: undefined },
   { cls: "cmp-s1", dash: undefined },
@@ -125,7 +126,10 @@ export function CompareChart({ series, height = 260 }: CompareChartProps) {
             const v = p.byDate.get(geo.dates[hover]);
             return (
               <div key={p.name} className="chart-tip-row">
-                <span>{p.name}</span>
+                <span>
+                  <i className={`chart-tip-key ${p.style.cls}`} />
+                  {p.name}
+                </span>
                 <b>{v === undefined ? "—" : signedPct(v - 100)}</b>
               </div>
             );

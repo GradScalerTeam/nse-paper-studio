@@ -1,4 +1,6 @@
 import { inrWhole, signedPct } from "../../lib/format";
+import type { CapInfo } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 export interface MoverItem {
   id: string;
@@ -8,6 +10,7 @@ export interface MoverItem {
   pct: number;
   pnl: number;
   badgeClass: string;
+  cap?: CapInfo;
 }
 
 interface MoverListProps {
@@ -31,7 +34,9 @@ export function MoverList({ items, tone, onOpen }: MoverListProps) {
               {m.symbol.charAt(0)}
             </span>
             <span className="mover-name">
-              <b>{m.symbol}</b>
+              <b>
+                {m.symbol} {m.cap && <CapTag cap={m.cap} />}
+              </b>
               <em>{m.sub}</em>
             </span>
             <span className="mover-figures">

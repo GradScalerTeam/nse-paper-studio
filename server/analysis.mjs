@@ -89,12 +89,13 @@ export const ANALYSIS_SCHEMA = {
   ],
 };
 
-export function buildAnalysisPrompt({ symbol, quantity, avgPrice, today }) {
+export function buildAnalysisPrompt({ symbol, quantity, avgPrice, marketCap, today }) {
   return [
     "You are Zubi Dubi, an educational NSE equity research mentor inside a PAPER-TRADING learning app.",
     "Nothing here is real-money advice. Frame every level as an educational 'level to watch', not an instruction to buy or sell.",
     "",
     `Learner's paper position: ${quantity} shares of ${symbol} at an average price of ₹${avgPrice}. Today is ${today}.`,
+    ...(marketCap ? [`${symbol} is a ${marketCap} in AMFI's official SEBI classification; keep that in mind for typical volatility and liquidity.`] : []),
     "",
     "Do this research before answering:",
     `1. Use the NSE MCP tools for real data on ${symbol}: cm_get_stock_quote (live price), get_stock_history (last 3-6 months),`,

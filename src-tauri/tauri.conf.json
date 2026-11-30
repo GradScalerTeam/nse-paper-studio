@@ -28,7 +28,8 @@
     "active": true,
     "targets": "all",
     "resources": {
-      "../server/*.mjs": "server/"
+      "../server/*.mjs": "server/",
+      "../server/marketcap.json": "server/marketcap.json"
     },
     "category": "Finance"
   }

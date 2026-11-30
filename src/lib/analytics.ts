@@ -1,6 +1,7 @@
 import type { HistoryRow, ReportRecord } from "../types/portfolio";
 import type { Position } from "./positions";
 import { inrWhole as inrShort, signedPct } from "./format";
+import { CAP_ORDER, capOf, type CapClass, type MarketCapList } from "./marketCap";
 
 /**
  * Portfolio analytics computed from holdings, live quotes and NSE price
@@ -95,6 +96,50 @@ export function sectorRows(positions: Position[], report?: ReportRecord): Sector
     .sort((a, b) => b.value - a.value);
 }
 
+export interface CapRow {
+  cls: CapClass;
+  value: number;
+  invested: number;
+  pnl: number;
+  pnlPct: number;
+  weightPct: number;
+  /** value-weighted day change, % */
+  dayPct: number | null;
+  symbols: string[];
+  priced: number;
+}
+
+/** Large / mid / small cap (plus ETFs and unranked) groups, biggest class first. */
+export function capRows(positions: Position[], list: MarketCapList | null): CapRow[] {
+  const total = positions.reduce((s, p) => s + p.value, 0) || 1;
+  const agg = new Map<CapClass, CapRow & { dayBase: number; dayChg: number }>();
+  for (const p of positions) {
+    const cls = capOf(p.holding.symbol, list).cls;
+    const row = agg.get(cls) ?? {
+      cls, value: 0, invested: 0, pnl: 0, pnlPct: 0, weightPct: 0, dayPct: null, symbols: [], priced: 0, dayBase: 0, dayChg: 0,
+    };
+    row.value += p.value;
+    row.invested += p.invested;
+    row.symbols.push(p.holding.symbol);
+    if (p.ltp !== null) row.priced += 1;
+    if (p.dayChange !== null) {
+      row.dayChg += p.dayChange;
+      row.dayBase += p.value - p.dayChange;
+    }
+    agg.set(cls, row);
+  }
+  return CAP_ORDER.filter((c) => agg.has(c)).map((c) => {
+    const { dayBase, dayChg, ...r } = agg.get(c)!;
+    return {
+      ...r,
+      pnl: r.value - r.invested,
+      pnlPct: r.invested ? ((r.value - r.invested) / r.invested) * 100 : 0,
+      weightPct: (r.value / total) * 100,
+      dayPct: dayBase ? (dayChg / dayBase) * 100 : null,
+    };
+  });
+}
+
 /** Return over the loaded history window: first close → last close, in %. */
 export function periodReturn(rows: HistoryRow[] | undefined): number | null {
   if (!rows || rows.length < 2 || !rows[0].close) return null;
@@ -175,10 +220,11 @@ export function insights(input: {
   positions: Position[];
   k: Kpis;
   sectors: SectorRow[];
+  caps: CapRow[];
   portfolioReturn: number | null;
   indexReturn: number | null;
 }): string[] {
-  const { positions, k, sectors, portfolioReturn, indexReturn } = input;
+  const { positions, k, sectors, caps, portfolioReturn, indexReturn } = input;
   const out: string[] = [];
   const priced = positions.filter((p) => p.pnlPct !== null);
   if (!priced.length) return out;
@@ -212,6 +258,21 @@ export function insights(input: {
   if (classified.length) {
     const s = classified[0];
     out.push(`${s.sector} is your largest sector at ${s.weightPct.toFixed(0)}% (${s.symbols.length} stock${s.symbols.length === 1 ? "" : "s"}).`);
+  }
+
+  const ranked = caps.filter((c) => c.cls === "Large cap" || c.cls === "Mid cap" || c.cls === "Small cap");
+  if (ranked.length) {
+    const pct = (cls: CapClass) => caps.find((c) => c.cls === cls)?.weightPct ?? 0;
+    const [large, mid, small] = [pct("Large cap"), pct("Mid cap"), pct("Small cap")];
+    const lead = [...ranked].sort((a, b) => b.weightPct - a.weightPct)[0];
+    out.push(
+      `By market cap you hold ${large.toFixed(0)}% large, ${mid.toFixed(0)}% mid and ${small.toFixed(0)}% small caps. ` +
+        (small >= 40
+          ? "That is a small-cap-heavy mix: it can rise faster but usually falls harder and is less liquid."
+          : large >= 60
+            ? "That is a large-cap-heavy mix, which usually moves more steadily, closer to NIFTY 50."
+            : `${lead.cls}s carry the most weight.`)
+    );
   }
 
   const deep = priced.filter((p) => (p.pnlPct ?? 0) <= -20);

@@ -5,6 +5,9 @@ import type { Position } from "../../lib/positions";
 import { signedPct } from "../../lib/format";
 import { Sparkline } from "../charts/Sparkline";
 import { HoldingDetail } from "./HoldingDetail";
+import { useMarketCaps } from "../../hooks/useMarketCaps";
+import { capOf } from "../../lib/marketCap";
+import { CapTag } from "./CapTag";
 
 interface HoldingsTabProps {
   positions: Position[];
@@ -23,6 +26,7 @@ interface HoldingsTabProps {
 }
 
 export function HoldingsTab(p: HoldingsTabProps) {
+  const caps = useMarketCaps();
   const selected = p.positions.find((x) => x.holding.id === p.selectedId) ?? p.positions[0];
 
   return (
@@ -51,6 +55,7 @@ export function HoldingsTab(p: HoldingsTabProps) {
               <span className="ht-stock">
                 <span className="ht-sym">
                   {h.symbol}
+                  <CapTag cap={capOf(h.symbol, caps)} />
                   {run?.running ? (
                     <span className="ht-badge is-running" title="Analysing">
                       AI

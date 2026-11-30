@@ -1256,11 +1256,11 @@
   stroke-linecap: round;
 }
 
-.cmp-s0 { stroke: var(--text); fill: var(--text); }
+.cmp-s0 { stroke: var(--cmp-main); fill: var(--cmp-main); }
 .cmp-s1 { stroke: color-mix(in srgb, var(--text) 55%, var(--bg)); fill: color-mix(in srgb, var(--text) 55%, var(--bg)); }
 .cmp-s2 { stroke: var(--text); fill: var(--text); }
 .cmp-s3 { stroke: color-mix(in srgb, var(--text) 55%, var(--bg)); fill: color-mix(in srgb, var(--text) 55%, var(--bg)); }
-.cmp-idx { stroke: var(--text-3); fill: var(--text-3); }
+.cmp-idx { stroke: var(--cmp-bench); fill: var(--cmp-bench); }
 
 .cmp-line.cmp-s0,
 .cmp-line.cmp-s1,
@@ -1315,6 +1315,22 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.chart-tip-key {
+  display: inline-block;
+  width: 14px;
+  margin-right: 7px;
+  vertical-align: middle;
+  border-top: 2px solid;
+}
+
+.chart-tip-key.cmp-s0 { border-color: var(--cmp-main); }
+.chart-tip-key.cmp-s1,
+.chart-tip-key.cmp-s3 { border-color: color-mix(in srgb, var(--text) 55%, var(--bg)); }
+.chart-tip-key.cmp-s2 { border-color: var(--text); }
+.chart-tip-key.cmp-s2,
+.chart-tip-key.cmp-s3 { border-top-style: dashed; }
+.chart-tip-key.cmp-idx { border-color: var(--cmp-bench); border-top-style: dotted; }
 
 .chart-tip-row {
   display: flex;
@@ -1963,7 +1979,7 @@
 
 .csv-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px 110px 70px;
+  grid-template-columns: minmax(0, 1fr) 84px 70px 110px 70px;
   gap: 10px;
   align-items: center;
   padding: 8px 12px;
@@ -3055,3 +3071,209 @@ button.sb-row:hover {
   }
 }
 
+
+
+/* ---------- Market cap (AMFI large / mid / small) ---------- */
+
+/* one indigo ramp, biggest companies darkest (lightest in dark mode) */
+.cap-large { --cap: var(--cap-large); }
+.cap-mid { --cap: var(--cap-mid); }
+.cap-small { --cap: var(--cap-small); }
+.cap-etf { --cap: color-mix(in srgb, var(--text) 45%, var(--bg)); }
+.cap-none { --cap: color-mix(in srgb, var(--text) 22%, var(--bg)); }
+
+.cap-large, .cap-mid, .cap-small, .cap-etf, .cap-none { stroke: var(--cap); background: var(--cap); }
+.sb-share-bar i.cap-large, .sb-share-bar i.cap-mid, .sb-share-bar i.cap-small,
+.sb-share-bar i.cap-etf, .sb-share-bar i.cap-none { background: var(--cap); }
+
+.cap-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--font-sans, inherit);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--cap) 16%, transparent);
+  color: color-mix(in srgb, var(--cap) 72%, var(--text));
+}
+
+.cap-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.cap-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.3fr) minmax(90px, 1.2fr) repeat(3, minmax(62px, 0.8fr));
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 6px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cap-row:last-child {
+  border-bottom: none;
+}
+
+button.cap-row:hover {
+  background: var(--surface-2);
+}
+
+.cap-head {
+  padding-top: 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+  cursor: default;
+}
+
+.cap-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cap-name > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cap-name b {
+  font-weight: 600;
+}
+
+.cap-name em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.cap-weight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cap-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cap-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cap-filter button .sector-dot {
+  margin-right: 5px;
+}
+
+.cap-filter button em {
+  margin-left: 4px;
+  font-style: normal;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-filter button:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.cap-filter button.is-on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.cap-filter button.is-on em {
+  color: color-mix(in srgb, var(--bg) 70%, var(--text));
+}
+
+.at-all {
+  scroll-margin-top: 12px;
+}
+
+.at-all .panel-h {
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .cap-row {
+    grid-template-columns: minmax(110px, 1.4fr) minmax(70px, 1fr) repeat(2, minmax(56px, 0.8fr));
+  }
+  .cap-row > :last-child {
+    display: none;
+  }
+}
+
+.csv-cap .cap-tag {
+  margin-left: 0;
+}
+
+.csv-capmix {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.hd-title .cap-tag {
+  margin-left: -4px;
+  align-self: center;
+}
+
+.ht-sym .cap-tag,
+.combo-sym .cap-tag {
+  margin-left: 0;
+}
+
+.combo-sym {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* market-cap segments in the allocation bar */
+.alloc-seg.cap-large, .alloc-seg.cap-mid { color: #ffffff; }
+.alloc-seg.cap-small, .alloc-seg.cap-etf, .alloc-seg.cap-none { color: #111111; }
+:root[data-theme="dark"] .alloc-seg.cap-large,
+:root[data-theme="dark"] .alloc-seg.cap-mid { color: #111111; }
+:root[data-theme="dark"] .alloc-seg.cap-small { color: #ffffff; }
+
+/* class estimated from NSE index membership, not AMFI's list */
+.cap-tag.is-estimated {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cap) 45%, transparent);
+}

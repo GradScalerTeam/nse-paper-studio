@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 // The desktop app points ZUBI_DATA_DIR at its app-data folder, since the bundled
 // server folder may be read-only.
-const RUNTIME_DIR = process.env.ZUBI_DATA_DIR
+export const RUNTIME_DIR = process.env.ZUBI_DATA_DIR
   ? path.join(process.env.ZUBI_DATA_DIR, "runtime")
   : path.join(path.dirname(fileURLToPath(import.meta.url)), ".runtime");
 export const TOKEN_FILE = path.join(RUNTIME_DIR, "bridge-token");

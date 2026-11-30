@@ -16,6 +16,11 @@
   --sector-4: #c98500;
   --sector-5: #d55181;
   --sector-6: #9085e9;
+  --cmp-main: #5b9cf0;
+  --cmp-bench: #e3a23b;
+  --cap-large: #b4c0ff;
+  --cap-mid: #7b8cf0;
+  --cap-small: #4a58b8;
   --glow-a: rgba(255, 255, 255, 0.11);
   --glow-b: rgba(255, 255, 255, 0.05);
   --glow-c: rgba(255, 255, 255, 0.035);
@@ -60,6 +65,11 @@
   --sector-4: #eda100;
   --sector-5: #e87ba4;
   --sector-6: #4a3aa7;
+  --cmp-main: #2a6fdb;
+  --cmp-bench: #c76a12;
+  --cap-large: #26338a;
+  --cap-mid: #4f63d2;
+  --cap-small: #9aa8ee;
   --glow-a: rgba(255, 255, 255, 1);
   --glow-b: rgba(255, 255, 255, 0.85);
   --glow-c: rgba(0, 0, 0, 0.035);

@@ -13,6 +13,10 @@ server/.debug/
 # Local data import for the app (personal chats/portfolio)
 public/import/
 
+# Broker holdings exports used to test portfolio import (real account data)
+holdings*.xlsx
+holdings*.csv
+
 # Local backups and tooling output
 .ui-backup-*/
 .playwright-mcp/

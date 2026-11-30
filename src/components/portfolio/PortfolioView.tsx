@@ -10,11 +10,12 @@ import { AllocationBar } from "../charts/AllocationBar";
 import { HoldingForm } from "./HoldingForm";
 import { ImportCsvModal } from "./ImportCsvModal";
 import { HoldingsTab } from "./HoldingsTab";
+import { AnalyticsTab } from "./AnalyticsTab";
 import { HealthTab } from "./HealthTab";
 import { ReportTab } from "./ReportTab";
 import { Orb } from "../Orb";
 
-export type PortfolioTab = "holdings" | "health" | "report";
+export type PortfolioTab = "analytics" | "holdings" | "health" | "report";
 export const REPORT_JOB = "__portfolio_report__";
 
 interface PortfolioViewProps {
@@ -34,7 +35,7 @@ interface PortfolioViewProps {
 
 export function PortfolioView(props: PortfolioViewProps) {
   const { holdings, analyses, report, runs } = props;
-  const [tab, setTab] = useState<PortfolioTab>("holdings");
+  const [tab, setTab] = useState<PortfolioTab>("analytics");
   const [selectedId, setSelectedId] = useState<string | null>(holdings[0]?.id ?? null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Holding | null>(null);
@@ -83,7 +84,7 @@ export function PortfolioView(props: PortfolioViewProps) {
         onImport={(inputs, replaceExisting) => {
           props.onImport(inputs, replaceExisting);
           setImportOpen(false);
-          setTab("holdings");
+          setTab("analytics");
         }}
         onClose={() => setImportOpen(false)}
       />
@@ -142,6 +143,7 @@ export function PortfolioView(props: PortfolioViewProps) {
           <div className="segmented pf-tabs" role="tablist" aria-label="Portfolio views">
             {(
               [
+                ["analytics", "Analytics"],
                 ["holdings", "Holdings"],
                 ["health", "Health"],
                 ["report", "Report"],
@@ -182,6 +184,17 @@ export function PortfolioView(props: PortfolioViewProps) {
       <AllocationBar items={positions.map((p) => ({ label: p.holding.symbol, weight: p.value }))} />
 
       <div className="pf-tab-body">
+        {tab === "analytics" && (
+          <AnalyticsTab
+            positions={positions}
+            histories={sparkSeries}
+            report={report}
+            onOpenStock={(id) => {
+              setSelectedId(id);
+              setTab("holdings");
+            }}
+          />
+        )}
         {tab === "holdings" && (
           <HoldingsTab
             positions={positions}

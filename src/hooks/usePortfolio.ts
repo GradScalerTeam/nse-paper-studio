@@ -29,6 +29,7 @@ export interface HoldingInput {
   quantity: number;
   avgPrice: number;
   note?: string;
+  sector?: string;
 }
 
 export function usePortfolio() {
@@ -96,6 +97,7 @@ export function usePortfolio() {
             quantity: input.quantity,
             avgPrice: input.avgPrice,
             note: input.note?.trim() || existing.note,
+            sector: input.sector || existing.sector,
             updatedAt: now,
           };
           return;
@@ -106,6 +108,7 @@ export function usePortfolio() {
           quantity: input.quantity,
           avgPrice: input.avgPrice,
           note: input.note?.trim() || undefined,
+          sector: input.sector || undefined,
           addedAt: now,
           updatedAt: now,
         };

@@ -42,6 +42,7 @@ const ALIASES = {
     "purchase price", "avg rate", "average rate",
   ],
   note: ["note", "notes", "remark", "remarks", "comment", "comments"],
+  sector: ["sector", "industry", "sector name", "industry group"],
 };
 
 /** Splits CSV text into rows of cells, honouring quotes, "" escapes and CRLF. */
@@ -137,6 +138,7 @@ export function readHoldingsTable(table: string[][]): CsvParseResult {
     quantity: findColumn(header, ALIASES.quantity),
     avgPrice: findColumn(header, ALIASES.avgPrice),
     note: findColumn(header, ALIASES.note),
+    sector: findColumn(header, ALIASES.sector),
   };
 
   // Merge repeated symbols (e.g. several lots) into one weighted-average position.
@@ -155,6 +157,7 @@ export function readHoldingsTable(table: string[][]): CsvParseResult {
     const quantity = parseNumber(cells[col.quantity] ?? "");
     const avgPrice = parseNumber(cells[col.avgPrice] ?? "");
     const note = col.note >= 0 ? (cells[col.note] ?? "").trim() : "";
+    const sector = col.sector >= 0 ? (cells[col.sector] ?? "").trim() : "";
 
     let error: string | undefined;
     if (!SYMBOL_RE.test(symbol)) error = `"${rawSymbol.trim() || "(blank)"}" isn't an NSE symbol`;
@@ -175,7 +178,7 @@ export function readHoldingsTable(table: string[][]): CsvParseResult {
       existing.input.quantity = qty;
       return;
     }
-    const row: CsvRow = { line, input: { symbol, quantity, avgPrice, note: note || undefined } };
+    const row: CsvRow = { line, input: { symbol, quantity, avgPrice, note: note || undefined, sector: sector || undefined } };
     bySymbol.set(symbol, row);
     rows.push(row);
   });

@@ -50,3 +50,10 @@ export function shortDate(iso: string) {
     ? iso
     : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
+
+/** Whole rupees for dashboards: ₹19,601 / −₹2,657 / ₹3.27L */
+export const inrWhole = (v: number | null | undefined) => {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  const s = inrCompact(Math.abs(v) >= 100000 ? Math.abs(v) : Math.round(Math.abs(v))).replace(/\.00$/, "");
+  return v < 0 ? `−${s}` : s;
+};

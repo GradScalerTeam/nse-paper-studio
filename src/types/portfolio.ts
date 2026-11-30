@@ -6,6 +6,8 @@ export interface Holding {
   quantity: number;
   avgPrice: number;
   note?: string;
+  /** from the import file's Sector column, when it has one */
+  sector?: string;
   addedAt: number;
   updatedAt: number;
 }

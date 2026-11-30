@@ -7,13 +7,15 @@ interface BarListProps {
   reference?: { value: number; label: string };
   max?: number;
   decimals?: number;
+  /** colour the bars and values as gains (green) or losses (red) */
+  tone?: "up" | "down";
 }
 
 /**
  * Horizontal bars with the value printed beside each — readable at a glance,
  * no legend needed. Diverges around zero when there are negative values.
  */
-export function BarList({ data, unit = "", mode = "auto", reference, max, decimals = 1 }: BarListProps) {
+export function BarList({ data, unit = "", mode = "auto", reference, max, decimals = 1, tone }: BarListProps) {
   if (!data.length) return null;
   const diverging = mode === "auto" && data.some((d) => d.value < 0);
   const extent = max ?? Math.max(...data.map((d) => Math.abs(d.value)), reference?.value ?? 0, 1e-9);
@@ -24,7 +26,7 @@ export function BarList({ data, unit = "", mode = "auto", reference, max, decima
   };
 
   return (
-    <div className={`barlist ${diverging ? "is-diverging" : ""}`}>
+    <div className={`barlist ${diverging ? "is-diverging" : ""} ${tone ? `tone-${tone}` : ""}`}>
       {data.map((d) => {
         const w = `${Math.min(100, (Math.abs(d.value) / extent) * (diverging ? 50 : 100)).toFixed(2)}%`;
         const style = diverging

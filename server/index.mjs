@@ -220,14 +220,14 @@ function knownModelIds() {
 let usageCache = null;
 let usageInflight = null;
 
-function runAgyJsonLines(args, timeoutMs) {
+function runAgyJsonLines(args, timeoutMs, timeoutMessage = "Timed out waiting for Antigravity CLI") {
   return new Promise((resolve, reject) => {
     const child = spawn(AGY_BIN, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error("Timed out waiting for Antigravity CLI"));
+      reject(new Error(timeoutMessage));
     }, timeoutMs);
     child.stdout.on("data", (c) => (out += c.toString("utf8")));
     child.stderr.on("data", (c) => (err += c.toString("utf8")));
@@ -252,7 +252,12 @@ function runAgyJsonLines(args, timeoutMs) {
 }
 
 async function loadUsage() {
-  const events = await runAgyJsonLines(["-p", "/quota", "--output-format", "stream-json"], 30000);
+  // Usually ~9s, but the first run after agy updates itself can take much longer.
+  const events = await runAgyJsonLines(
+    ["-p", "/quota", "--output-format", "stream-json"],
+    60000,
+    "Antigravity CLI took too long to answer. It may be updating or busy; try again in a moment."
+  );
   const cmd = events.find((e) => e.event === "command_result")?.command;
   if (!cmd?.data?.groups) throw new Error("Antigravity did not return quota data");
   return {

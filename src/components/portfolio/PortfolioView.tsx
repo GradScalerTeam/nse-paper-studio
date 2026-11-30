@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { FileUp, Plus, RefreshCw } from "lucide-react";
 import type { AnalysisRecord, Holding, ReportRecord } from "../../types/portfolio";
 import type { HoldingInput } from "../../hooks/usePortfolio";
 import type { AnalyzeRun } from "../../hooks/useAnalyzer";
@@ -8,6 +8,7 @@ import { computePositions } from "../../lib/positions";
 import { inr, signedInr, signedPct } from "../../lib/format";
 import { AllocationBar } from "../charts/AllocationBar";
 import { HoldingForm } from "./HoldingForm";
+import { ImportCsvModal } from "./ImportCsvModal";
 import { HoldingsTab } from "./HoldingsTab";
 import { HealthTab } from "./HealthTab";
 import { ReportTab } from "./ReportTab";
@@ -23,6 +24,7 @@ interface PortfolioViewProps {
   runs: Record<string, AnalyzeRun>;
   modelPicker: ReactNode;
   onAdd: (input: HoldingInput) => Holding;
+  onImport: (inputs: HoldingInput[], replaceExisting: boolean) => void;
   onUpdate: (id: string, input: HoldingInput) => void;
   onDelete: (id: string) => void;
   onAnalyze: (holding: Holding) => void;
@@ -36,6 +38,7 @@ export function PortfolioView(props: PortfolioViewProps) {
   const [selectedId, setSelectedId] = useState<string | null>(holdings[0]?.id ?? null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Holding | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const symbols = useMemo(() => holdings.map((h) => h.symbol), [holdings]);
   const { quotes, errors, loading, refresh } = useQuotes(symbols);
@@ -63,16 +66,28 @@ export function PortfolioView(props: PortfolioViewProps) {
   };
 
   const form = (
-    <HoldingForm
-      open={formOpen}
-      initial={editing}
-      existingSymbols={symbols}
-      onSubmit={submit}
-      onClose={() => {
-        setFormOpen(false);
-        setEditing(null);
-      }}
-    />
+    <>
+      <HoldingForm
+        open={formOpen}
+        initial={editing}
+        existingSymbols={symbols}
+        onSubmit={submit}
+        onClose={() => {
+          setFormOpen(false);
+          setEditing(null);
+        }}
+      />
+      <ImportCsvModal
+        open={importOpen}
+        existingSymbols={symbols}
+        onImport={(inputs, replaceExisting) => {
+          props.onImport(inputs, replaceExisting);
+          setImportOpen(false);
+          setTab("holdings");
+        }}
+        onClose={() => setImportOpen(false)}
+      />
+    </>
   );
 
   if (holdings.length === 0) {
@@ -88,9 +103,14 @@ export function PortfolioView(props: PortfolioViewProps) {
           Track simulated positions with live NSE prices, check portfolio health, and ask Zubi Dubi to
           analyse levels, policy and geopolitical news for each stock or the whole portfolio.
         </p>
-        <button type="button" className="pill-btn pill-btn-solid pill-btn-lg" onClick={openAdd}>
-          <Plus size={16} strokeWidth={2} /> Add paper position
-        </button>
+        <div className="pf-empty-actions">
+          <button type="button" className="pill-btn pill-btn-solid pill-btn-lg" onClick={openAdd}>
+            <Plus size={16} strokeWidth={2} /> Add paper position
+          </button>
+          <button type="button" className="pill-btn pill-btn-lg" onClick={() => setImportOpen(true)}>
+            <FileUp size={16} strokeWidth={1.8} /> Import CSV / Excel
+          </button>
+        </div>
         {form}
       </section>
     );
@@ -150,6 +170,9 @@ export function PortfolioView(props: PortfolioViewProps) {
           >
             <RefreshCw size={14} strokeWidth={1.7} className={loading ? "spin" : ""} />
           </button>
+          <button type="button" className="pill-btn" onClick={() => setImportOpen(true)} title="Import positions from a CSV or Excel file">
+            <FileUp size={14} strokeWidth={1.8} /> Import
+          </button>
           <button type="button" className="pill-btn pill-btn-solid" onClick={openAdd}>
             <Plus size={14} strokeWidth={2} /> Add
           </button>
@@ -188,7 +211,8 @@ export function PortfolioView(props: PortfolioViewProps) {
             modelPicker={props.modelPicker}
             onGenerate={() =>
               props.onReport(
-                positions.map((p) => ({
+                // The report covers at most 30 holdings, so send the largest first.
+                [...positions].sort((a, b) => b.weight - a.weight).map((p) => ({
                   symbol: p.holding.symbol,
                   quantity: p.holding.quantity,
                   avgPrice: p.holding.avgPrice,

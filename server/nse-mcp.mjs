@@ -272,3 +272,67 @@ export function searchSymbols(query) {
     }));
   });
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Checks imported symbols against NSE (Bhavcopy data, no model quota).
+ *  - ok: trades on NSE now
+ *  - converted: not found as written, but exactly one currently traded NSE
+ *    symbol matches it (e.g. a broker suffix or a shortened name)
+ *  - inactive: an NSE symbol that stopped trading (delisted, merged, renamed)
+ *  - not-found: no NSE symbol; `suggestions` lists close active matches
+ * "Trading now" means a close within 10 days of the newest date NSE returned.
+ */
+export async function verifySymbols(symbols) {
+  const quotes = new Map();
+  for (let i = 0; i < symbols.length; i += 50) {
+    const data = await callTool("bhavcopy", "get_bulk_quote", { symbols: symbols.slice(i, i + 50) });
+    for (const q of data?.quotes || []) quotes.set(q.symbol, q);
+  }
+
+  const dates = [...quotes.values()].filter((q) => !q.error && q.date).map((q) => Date.parse(q.date));
+  const latest = dates.length ? Math.max(...dates) : Date.now();
+  const active = (date) => Boolean(date) && latest - Date.parse(date) <= 10 * DAY_MS;
+
+  const out = {};
+  const unknown = [];
+  for (const sym of symbols) {
+    const q = quotes.get(sym);
+    if (q && !q.error) {
+      out[sym] = active(q.date)
+        ? { status: "ok", symbol: sym, lastClose: q.close, lastDate: q.date }
+        : { status: "inactive", symbol: sym, lastClose: q.close, lastDate: q.date };
+    } else {
+      unknown.push(sym);
+    }
+  }
+
+  // Unknown symbols: search NSE for the symbol and for it without its last
+  // "-suffix", "." or "_" part, and accept a single currently traded match.
+  const queue = [...unknown];
+  const worker = async () => {
+    while (queue.length) {
+      const sym = queue.shift();
+      const variants = [...new Set([sym, sym.replace(/[-._][A-Z0-9]{1,3}$/, ""), sym.replace(/[^A-Z0-9&]/g, "")])].filter(
+        (v) => v.length >= 2
+      );
+      const found = new Map();
+      for (const v of variants) {
+        try {
+          for (const r of await searchSymbols(v)) if (active(r.lastDate)) found.set(r.symbol, r);
+        } catch {
+          /* treat as no match */
+        }
+      }
+      const matches = [...found.values()];
+      const exact = matches.filter((m) => variants.includes(m.symbol));
+      const pick = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
+      out[sym] = pick
+        ? { status: "converted", symbol: pick.symbol, lastClose: pick.lastClose, lastDate: pick.lastDate }
+        : { status: "not-found", symbol: sym, suggestions: matches.slice(0, 5).map((m) => m.symbol) };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, unknown.length) }, worker));
+  return out;
+}

@@ -1883,3 +1883,157 @@
 .pf-tab-body {
   margin-top: 8px;
 }
+
+/* ---------- CSV import ---------- */
+
+.pf-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.csv-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+}
+
+.csv-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.csv-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-1);
+  color: var(--text-2);
+  text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.csv-drop:hover,
+.csv-drop.is-dragging {
+  border-color: var(--text-2);
+  background: var(--surface-2);
+}
+
+.csv-drop-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.csv-drop-sub {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.csv-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.csv-summary em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.csv-table {
+  flex-shrink: 0;
+  max-height: min(260px, 32vh);
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.csv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 110px 70px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--border);
+}
+
+.csv-row:last-child {
+  border-bottom: none;
+}
+
+.csv-head {
+  position: sticky;
+  top: 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+  background: var(--popover-bg);
+}
+
+.csv-sym {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csv-status {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.csv-skipped {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.csv-skipped summary {
+  cursor: pointer;
+}
+
+.csv-skipped ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-3);
+}
+
+.csv-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.csv-check input {
+  margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+  .csv-row {
+    grid-template-columns: minmax(0, 1fr) 54px 90px 58px;
+    gap: 6px;
+  }
+}
+
+.csv-sym em {
+  display: block;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}

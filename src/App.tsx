@@ -279,6 +279,7 @@ export function App() {
             runs={jobs.runs}
             modelPicker={modelPicker}
             onAdd={portfolio.addHolding}
+            onImport={portfolio.importHoldings}
             onUpdate={portfolio.updateHolding}
             onDelete={portfolio.deleteHolding}
             onAnalyze={handleAnalyze}

@@ -2,6 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistoryRow, Quote, RiskMetrics } from "../types/portfolio";
 import { apiFetch } from "../lib/api";
 
+/** The bridge caps symbols per request (quotes 40, risk 30), so big portfolios go in batches. */
+function batches<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
 /** Live quotes for a set of symbols, refreshed every minute. */
 export function useQuotes(symbols: string[]) {
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
@@ -12,22 +19,26 @@ export function useQuotes(symbols: string[]) {
   const refresh = useCallback(async () => {
     if (!key) return;
     setLoading(true);
-    try {
-      const res = await apiFetch(`/api/quotes?symbols=${encodeURIComponent(key)}`);
-      const data = (await res.json()) as {
-        quotes?: Record<string, Quote>;
-        errors?: Record<string, string>;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      setQuotes((prev) => ({ ...prev, ...(data.quotes || {}) }));
-      setErrors(data.errors || {});
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Quotes unavailable";
-      setErrors(Object.fromEntries(key.split(",").map((s) => [s, msg])));
-    } finally {
-      setLoading(false);
-    }
+    const results = await Promise.all(
+      batches(key.split(","), 40).map(async (batch) => {
+        try {
+          const res = await apiFetch(`/api/quotes?symbols=${encodeURIComponent(batch.join(","))}`);
+          const data = (await res.json()) as {
+            quotes?: Record<string, Quote>;
+            errors?: Record<string, string>;
+            error?: string;
+          };
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          return { quotes: data.quotes || {}, errors: data.errors || {} };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Quotes unavailable";
+          return { quotes: {}, errors: Object.fromEntries(batch.map((s) => [s, msg])) };
+        }
+      })
+    );
+    setQuotes((prev) => Object.assign({ ...prev }, ...results.map((r) => r.quotes)));
+    setErrors(Object.assign({}, ...results.map((r) => r.errors)));
+    setLoading(false);
   }, [key]);
 
   useEffect(() => {
@@ -159,11 +170,16 @@ export function useRiskMetrics(symbols: string[], enabled = true) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    apiFetch(`/api/risk?symbols=${encodeURIComponent(key)}`)
-      .then(async (res) => {
+    Promise.all(
+      batches(key.split(","), 30).map(async (batch) => {
+        const res = await apiFetch(`/api/risk?symbols=${encodeURIComponent(batch.join(","))}`);
         const data = (await res.json()) as { metrics?: Record<string, RiskMetrics>; error?: string };
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        if (!cancelled) setMetrics(data.metrics || {});
+        return data.metrics || {};
+      })
+    )
+      .then((parts) => {
+        if (!cancelled) setMetrics(Object.assign({}, ...parts));
       })
       .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Risk data unavailable"))
       .finally(() => !cancelled && setLoading(false));

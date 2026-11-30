@@ -12,6 +12,7 @@ import {
   getIndexHistory,
   getRiskMetricsMany,
   searchSymbols,
+  verifySymbols,
   SYMBOL_RE,
   INDEX_RE,
 } from "./nse-mcp.mjs";
@@ -787,6 +788,23 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { results: await searchSymbols(q) });
     } catch (err) {
       sendJson(res, 502, { error: err instanceof Error ? err.message : "Search failed" });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/verify-symbols") {
+    try {
+      const body = await readBody(req);
+      const symbols = [
+        ...new Set(
+          (Array.isArray(body.symbols) ? body.symbols : [])
+            .map((s) => String(s).trim().toUpperCase())
+            .filter((s) => SYMBOL_RE.test(s))
+        ),
+      ].slice(0, 300);
+      sendJson(res, 200, { results: await verifySymbols(symbols) });
+    } catch (err) {
+      sendJson(res, 502, { error: err instanceof Error ? err.message : "Symbol check failed" });
     }
     return;
   }
